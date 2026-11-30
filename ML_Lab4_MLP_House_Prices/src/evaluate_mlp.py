@@ -2,6 +2,7 @@ import os
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
+import torch
 from sklearn.metrics import mean_squared_error, mean_absolute_error, r2_score
 
 def evaluate_mlp_model(
@@ -11,13 +12,16 @@ def evaluate_mlp_model(
     figures_dir: str = "figures"
 ) -> dict:
     """
-    Task 5: Đánh giá mô hình MLP trên tập Test và trực quan hóa kết quả dự đoán.
+    Task 5: Đánh giá mô hình PyTorch MLP trên tập Test và trực quan hóa kết quả.
     """
     os.makedirs(figures_dir, exist_ok=True)
+    device = next(model.parameters()).device
 
-    print("\n[Task 5] Đang đánh giá mô hình MLP trên tập Test...")
-    test_loss, test_mae = model.evaluate(X_test_scaled, y_test, verbose=0)
-    y_pred = model.predict(X_test_scaled, verbose=0).flatten()
+    print("\n[Task 5] Đang đánh giá mô hình PyTorch MLP trên tập Test...")
+    model.eval()
+    with torch.no_grad():
+        X_test_t = torch.tensor(X_test_scaled, dtype=torch.float32).to(device)
+        y_pred = model(X_test_t).cpu().numpy().flatten()
 
     mse = mean_squared_error(y_test, y_pred)
     rmse = np.sqrt(mse)
@@ -29,7 +33,6 @@ def evaluate_mlp_model(
     print(f" -> Test MAE:        {mae:.4f}")
     print(f" -> Test R-squared:  {r2:.4f}")
 
-    # In thử 5 mẫu so sánh thực tế vs dự đoán
     comparison_sample = pd.DataFrame({
         "Actual Price ($1000s)": y_test[:5],
         "Predicted Price ($1000s)": np.round(y_pred[:5], 2),
@@ -38,16 +41,15 @@ def evaluate_mlp_model(
     print("\n[Task 5] Ví dụ 5 mẫu dự đoán đầu tiên trên tập Test:")
     print(comparison_sample.to_string(index=False))
 
-    # Vẽ biểu đồ Scatter: Actual vs Predicted
     plt.figure(figsize=(8, 6))
-    plt.scatter(y_test, y_pred, alpha=0.75, color="dodgerblue", edgecolors="k", label="Dự đoán (MLP)")
+    plt.scatter(y_test, y_pred, alpha=0.75, color="dodgerblue", edgecolors="k", label="Dự đoán (PyTorch MLP)")
     min_val = min(y_test.min(), y_pred.min())
     max_val = max(y_test.max(), y_pred.max())
     plt.plot([min_val, max_val], [min_val, max_val], "r--", lw=2, label="Đường lý tưởng (Actual = Predicted)")
 
     plt.xlabel("Actual Prices ($1000s)")
     plt.ylabel("Predicted Prices ($1000s)")
-    plt.title(f"Actual vs. Predicted House Prices (MLP | R2 = {r2:.3f})")
+    plt.title(f"Actual vs. Predicted House Prices (PyTorch MLP | R2 = {r2:.3f})")
     plt.legend()
     plt.grid(True, linestyle="--", alpha=0.6)
     plt.tight_layout()
@@ -58,7 +60,7 @@ def evaluate_mlp_model(
     print(f"[Task 5] Đã lưu biểu đồ Scatter tại: {scatter_path}")
 
     return {
-        "Model": "MLP (Neural Network)",
+        "Model": "MLP (PyTorch)",
         "MSE": round(float(mse), 4),
         "RMSE": round(float(rmse), 4),
         "MAE": round(float(mae), 4),
