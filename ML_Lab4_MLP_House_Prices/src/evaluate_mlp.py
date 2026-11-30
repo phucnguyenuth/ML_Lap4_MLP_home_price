@@ -3,7 +3,7 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 import torch
-from sklearn.metrics import mean_squared_error, mean_absolute_error, r2_score
+from src.custom_utils import custom_mse, custom_mae, custom_r2_score
 
 def evaluate_mlp_model(
     model,
@@ -11,9 +11,6 @@ def evaluate_mlp_model(
     y_test,
     figures_dir: str = "figures"
 ) -> dict:
-    """
-    Task 5: Đánh giá mô hình PyTorch MLP trên tập Test và trực quan hóa kết quả.
-    """
     os.makedirs(figures_dir, exist_ok=True)
     device = next(model.parameters()).device
 
@@ -23,10 +20,11 @@ def evaluate_mlp_model(
         X_test_t = torch.tensor(X_test_scaled, dtype=torch.float32).to(device)
         y_pred = model(X_test_t).cpu().numpy().flatten()
 
-    mse = mean_squared_error(y_test, y_pred)
-    rmse = np.sqrt(mse)
-    mae = mean_absolute_error(y_test, y_pred)
-    r2 = r2_score(y_test, y_pred)
+    # Tính các chỉ số bằng hàm tự cài đặt
+    mse = custom_mse(y_test, y_pred)
+    rmse = float(np.sqrt(mse))
+    mae = custom_mae(y_test, y_pred)
+    r2 = custom_r2_score(y_test, y_pred)
 
     print(f" -> Test Loss (MSE): {mse:.4f}")
     print(f" -> Test RMSE:       {rmse:.4f}")
@@ -61,8 +59,8 @@ def evaluate_mlp_model(
 
     return {
         "Model": "MLP (PyTorch)",
-        "MSE": round(float(mse), 4),
-        "RMSE": round(float(rmse), 4),
-        "MAE": round(float(mae), 4),
-        "R-squared (R2)": round(float(r2), 4)
+        "MSE": round(mse, 4),
+        "RMSE": round(rmse, 4),
+        "MAE": round(mae, 4),
+        "R-squared (R2)": round(r2, 4)
     }
