@@ -1,125 +1,127 @@
-# BÁO CÁO LAB 4: MULTILAYER PERCEPTRON – HOUSE PRICE PREDICTION
+# BÁO CÁO PHÂN TÍCH – PRACTICE EXERCISE 4
+## Multilayer Perceptron Regression: Predicting House Prices
 
-## 1. Mục tiêu bài thực hành
+## 1. Mục tiêu
 
-Bài thực hành này nhằm tìm hiểu và áp dụng mạng nơ-ron nhân tạo Multilayer Perceptron (MLP) vào bài toán dự đoán giá nhà.
+Bài thực hành yêu cầu xây dựng mô hình hồi quy MLP để dự đoán giá nhà từ các đặc trưng đầu vào, huấn luyện mô hình, đánh giá kết quả trên tập kiểm tra và so sánh với các mô hình hồi quy khác.
 
-Thông qua bài thực hành, em có thể:
-- Tìm hiểu và xử lý bộ dữ liệu Boston Housing.
-- Thực hiện chuẩn hóa dữ liệu trước khi huấn luyện mô hình.
-- Xây dựng mô hình MLP bằng thư viện TensorFlow/Keras.
-- Huấn luyện và đánh giá mô hình dựa trên các chỉ số MSE, RMSE, MAE và R².
-- So sánh kết quả MLP với các mô hình hồi quy khác.
+Project này triển khai MLP bằng **PyTorch**. Đây là lựa chọn thư viện khác với ví dụ TensorFlow/Keras trong đề, nhưng mô hình vẫn sử dụng mạng truyền thẳng nhiều lớp (MLP), hàm kích hoạt ReLU ở các lớp ẩn và một đầu ra tuyến tính cho bài toán hồi quy.
 
-## 2. Dataset và tiền xử lý dữ liệu
+## 2. Dữ liệu sử dụng
 
-### 2.1. Giới thiệu bộ dữ liệu
+Project đọc dữ liệu từ `data/raw/boston_housing.csv`.
 
-Bài thực hành sử dụng bộ dữ liệu Boston Housing để dự đoán giá nhà dựa trên các đặc trưng liên quan đến khu vực và nhà ở.
+|      Thuộc tính      |                Giá trị                   |
+|----------------------|------------------------------------------|
+| Bộ dữ liệu           | Boston Housing                           |
+| Số mẫu               | 506                                      |
+| Số đặc trưng đầu vào | 13                                       |
+| Biến mục tiêu        | `MEDV`                                   |
+| Ý nghĩa mục tiêu     | Giá trị trung vị nhà ở, đơn vị nghìn USD |
+| Tập Train            | 405 mẫu                                  |
+| Tập Test             | 101 mẫu                                  |
+| Tỷ lệ chia           | Xấp xỉ 80:20                             |
+| Random state         | 42                                       |
 
-Thông tin bộ dữ liệu:
-- Số lượng mẫu: 506.
-- Số lượng đặc trưng: 13.
-- Biến mục tiêu: MEDV (giá trị trung vị của nhà).
-- Dữ liệu được chia thành tập huấn luyện và tập kiểm tra theo tỷ lệ 80:20.
+Các đặc trưng gồm: `CRIM`, `ZN`, `INDUS`, `CHAS`, `NOX`, `RM`, `AGE`, `DIS`, `RAD`, `TAX`, `PTRATIO`, `B`, `LSTAT`.
 
-### 2.2. Tiền xử lý dữ liệu
+Dữ liệu được chia bằng hàm `custom_train_test_split` trong `src/custom_utils.py`. Bộ chuẩn hóa `CustomStandardScaler` tính trung bình và độ lệch chuẩn trên tập Train; sau đó áp dụng các thông số này để chuẩn hóa cả Train và Test. Cách làm này tránh việc dùng thông tin phân phối của tập Test để fit scaler.
 
-Trước khi huấn luyện, dữ liệu được chia thành hai phần:
-- Training set: 404 mẫu.
-- Testing set: 102 mẫu.
+## 3. Xây dựng mô hình MLP bằng PyTorch
 
-Sau đó, sử dụng StandardScaler để chuẩn hóa các đặc trưng đầu vào. Việc chuẩn hóa giúp các đặc trưng có thang đo phù hợp hơn, hỗ trợ quá trình huấn luyện mô hình MLP.
+Kiến trúc trong `src/mlp_model.py`:
 
-## 3. Xây dựng và huấn luyện mô hình MLP
+|    Lớp   |         Cấu hình          |            Vai trò          |
+|----------|---------------------------|-----------------------------|
+| Input    | 13 đặc trưng              | Nhận thông tin đầu vào      |
+| Hidden 1 | `Linear(13, 32)` + `ReLU` | Học biểu diễn đặc trưng     |
+| Hidden 2 | `Linear(32, 16)` + `ReLU` | Học các quan hệ phi tuyến   |
+| Output   | `Linear(16, 1)`           | Dự đoán một giá trị giá nhà |
 
-### 3.1. Kiến trúc mô hình
+Các cấu hình huấn luyện:
+- Hàm mất mát: `nn.MSELoss()`.
+- Bộ tối ưu: `torch.optim.Adam`.
+- Learning rate: `0.001`.
+- Epochs: `100`.
+- Batch size: `32`.
+- Seed: `42`.
+- Thiết bị: CUDA nếu khả dụng, nếu không thì CPU.
 
-Mô hình MLP được xây dựng bằng TensorFlow/Keras với kiến trúc gồm:
+## 4. Quy trình huấn luyện và đánh giá
 
-| Lớp | Số neuron | Hàm kích hoạt |
-|---|---:|---|
-| Input | 13 | - |
-| Hidden Layer 1 | 32 | ReLU |
-| Hidden Layer 2 | 16 | ReLU |
-| Output Layer | 1 | Linear |
+### 4.1. Huấn luyện
 
-Tổng số tham số của mô hình là 993.
+Dữ liệu Train được chuyển thành PyTorch Tensor và nạp theo mini-batch bằng `DataLoader`. Ở mỗi batch, mô hình thực hiện dự đoán, tính MSE, lan truyền ngược sai số và cập nhật trọng số bằng Adam.
 
-### 3.2. Cấu hình huấn luyện
+Trong quá trình huấn luyện, chương trình ghi nhận:
+- Train MSE và Train MAE.
+- Validation MSE và Validation MAE.
 
-Các thông số được sử dụng:
-- Optimizer: Adam.
-- Loss function: Mean Squared Error (MSE).
-- Metrics: Mean Absolute Error (MAE).
-- Epochs: 100.
-- Batch size: 32.
+Biểu đồ được lưu tại `figures/mlp_training_loss.png`.
 
-Mô hình được huấn luyện trên tập Training set và sử dụng tập Testing set để đánh giá khả năng dự đoán.
+**Lưu ý về cách dùng dữ liệu trong code hiện tại:** `X_test` và `y_test` đang được dùng làm dữ liệu Validation sau mỗi epoch, đồng thời được dùng lại ở bước đánh giá cuối cùng. Do đó, kết quả Test không hoàn toàn độc lập với quá trình theo dõi huấn luyện. Đây là hạn chế phương pháp cần nêu rõ; phiên bản cải tiến nên chia dữ liệu thành Train/Validation/Test riêng biệt.
 
-## 4. Kết quả thực nghiệm
+### 4.2. Các chỉ số đánh giá
 
-### 4.1. Kết quả đánh giá mô hình MLP
+- **MSE (Mean Squared Error):** trung bình bình phương sai số dự đoán.
+- **RMSE (Root Mean Squared Error):** căn bậc hai của MSE.
+- **MAE (Mean Absolute Error):** trung bình trị tuyệt đối sai số.
+- **R² (R-squared):** hệ số xác định, phản ánh mức độ mô hình giải thích biến thiên của biến mục tiêu.
 
-Sau khi huấn luyện, mô hình MLP thu được kết quả:
+Với MSE, RMSE và MAE, giá trị thấp hơn thường tốt hơn. Với R², giá trị cao hơn thường tốt hơn.
 
-| Chỉ số | Giá trị |
-|---|---:|
-| MSE | 12.5589 |
-| RMSE | 3.5439 |
-| MAE | 2.3860 |
-| R² | 0.8287 |
+Biểu đồ `figures/mlp_actual_vs_pred.png` thể hiện giá trị thực tế so với giá trị dự đoán của MLP. Đường chéo trong biểu đồ là đường dự đoán lý tưởng, nơi giá trị dự đoán bằng giá trị thực tế.
 
-Kết quả cho thấy mô hình MLP đạt R² = 0.8287, nghĩa là mô hình giải thích được khoảng 82.87% mức độ biến thiên của giá nhà trên tập kiểm tra.
+## 5. Kết quả so sánh các mô hình
 
-### 4.2. So sánh với các mô hình khác
+Bảng dưới đây được lấy từ `doc/metrics_comparison.csv` có sẵn trong project đã gửi:
 
-Dựa trên file `metrics_comparison.csv`, kết quả so sánh giữa bốn mô hình như sau:
+|         Mô hình          |   MSE   | RMSE   | MAE    | R²---- |
+|--------------------------|--------:|-------:|-------:|-------:|
+| Random Forest Regression | 7.4908  | 2.7369 | 2.0430 | 0.8880 |
+| MLP (PyTorch)            | 9.1618  | 3.0268 | 2.3729 | 0.8630 |
+| Decision Tree Regression | 11.3919 | 3.3752 | 2.5564 | 0.8297 |
+| Linear Regression        | 15.3433 | 3.9170 | 2.9536 | 0.7706 |
 
-| Mô hình | MSE | RMSE | MAE | R² |
-|---|---:|---:|---:|---:|
-| Random Forest Regression | 7.9127 | 2.8130 | 2.0411 | 0.8921 |
-| Decision Tree Regression | 10.4161 | 3.2274 | 2.3941 | 0.8580 |
-| MLP (Neural Network) | 12.5589 | 3.5439 | 2.3860 | 0.8287 |
-| Linear Regression | 24.2911 | 4.9286 | 3.1891 | 0.6688 |
+Biểu đồ so sánh được lưu tại `figures/model_comparison.png`.
 
-### 4.3. Nhận xét kết quả
+## 6. Phân tích kết quả
 
-Qua bảng so sánh, em nhận thấy:
+### 6.1. Random Forest Regression
 
-- Random Forest Regression đạt kết quả tốt nhất với MSE, RMSE và MAE thấp nhất, đồng thời có R² cao nhất là 0.8921.
-- Decision Tree Regression đứng thứ hai với R² đạt 0.8580.
-- MLP đạt R² là 0.8287, thấp hơn Random Forest và Decision Tree nhưng vẫn cho kết quả tốt hơn Linear Regression.
-- Linear Regression có kết quả thấp nhất trong bốn mô hình với R² là 0.6688.
+Random Forest có MSE thấp nhất (7.4908), RMSE thấp nhất (2.7369), MAE thấp nhất (2.0430) và R² cao nhất (0.8880) trong bảng kết quả. Vì vậy, đây là mô hình có hiệu suất tốt nhất trong lần thực nghiệm được lưu lại.
 
-Nhìn chung, MLP có khả năng học các mối quan hệ phức tạp trong dữ liệu và cho kết quả khá tốt. Tuy nhiên, trong lần thực nghiệm này, Random Forest Regression cho kết quả dự đoán tốt hơn.
+### 6.2. MLP (PyTorch)
 
-### 4.4. Biểu đồ kết quả
+MLP đạt MSE = 9.1618, RMSE = 3.0268, MAE = 2.3729 và R² = 0.8630. Kết quả MLP tốt hơn Linear Regression và Decision Tree Regression theo cả bốn chỉ số trong bảng, nhưng thấp hơn Random Forest.
 
-Các biểu đồ được tạo trong quá trình thực nghiệm và lưu tại thư mục `figures/`, bao gồm:
+Kiến trúc hai lớp ẩn với ReLU cho phép mạng học các quan hệ phi tuyến giữa 13 đặc trưng đầu vào và giá trị MEDV. Tuy nhiên, kết quả của một lần chạy không đủ để kết luận MLP luôn tốt hơn hoặc kém hơn các thuật toán khác trong mọi cách chia dữ liệu.
 
-- `mlp_actual_vs_pred.png`: So sánh giá trị thực tế và giá trị dự đoán của mô hình MLP.
-- `mlp_training_loss.png`: Thể hiện sự thay đổi của hàm mất mát trong quá trình huấn luyện.
-- `model_comparison.png`: So sánh kết quả đánh giá giữa các mô hình.
+### 6.3. Decision Tree Regression
 
-## 5. Chạy thử mô hình
+Decision Tree đạt MSE = 11.3919 và R² = 0.8297. Trong lần thực nghiệm này, kết quả thấp hơn MLP và Random Forest. Cây quyết định đơn lẻ có thể nhạy với cách chia dữ liệu và cấu hình cây; tuy nhiên, cần kiểm tra thêm trên các lần chia hoặc cross-validation nếu muốn kết luận chắc chắn về overfitting.
 
-Sau khi huấn luyện, mô hình được lưu tại thư mục `models/` để sử dụng lại.
+### 6.4. Linear Regression
 
-Khi chạy chương trình `demo.py`, mô hình thực hiện dự đoán giá nhà dựa trên dữ liệu đầu vào mẫu.
+Linear Regression có MSE = 15.3433 và R² = 0.7706, là kết quả thấp nhất trong bốn mô hình theo các chỉ số được báo cáo. Mô hình tuyến tính là một mốc đối chiếu cơ bản; nó có thể không mô tả đầy đủ các quan hệ phi tuyến trong dữ liệu.
 
-Kết quả dự đoán:
-- Giá nhà dự đoán: 24.28 (đơn vị 1.000 USD).
-- Giá trị tương đương khoảng 24,284.78 USD.
+## 7. Nhận xét chung
 
-Kết quả này cho thấy mô hình có thể nhận dữ liệu đầu vào và đưa ra giá trị dự đoán.
+Theo kết quả hiện có:
+1. Random Forest Regression đứng đầu theo MSE, RMSE, MAE và R².
+2. MLP (PyTorch) đứng thứ hai và cho kết quả tốt hơn hai mô hình Linear Regression và Decision Tree Regression trong lần chạy này.
+3. Linear Regression có sai số lớn nhất trong bảng.
+4. Cần thận trọng khi diễn giải kết quả vì tập Test hiện được dùng làm Validation trong từng epoch.
 
-## 6. Kết luận
+## 8. Hạn chế và hướng cải tiến
 
-Qua bài thực hành, em đã tìm hiểu được cách xây dựng và huấn luyện mô hình Multilayer Perceptron để giải quyết bài toán dự đoán giá nhà.
+- Tách riêng Train, Validation và Test; chỉ sử dụng Test ở bước đánh giá cuối cùng.
+- Có thể dùng cross-validation để đánh giá ổn định hơn các mô hình đối chiếu.
+- Thử nhiều seed hoặc cấu hình siêu tham số để xem độ ổn định của MLP.
+- Khi chạy lại project, cập nhật bảng số liệu và các nhận xét theo `metrics_comparison.csv` mới sinh ra.
 
-Em đã thực hiện các bước từ chuẩn bị dữ liệu, chuẩn hóa dữ liệu, xây dựng kiến trúc mạng MLP, huấn luyện mô hình đến đánh giá và so sánh với các thuật toán hồi quy khác.
+## 9. Kết luận
 
-Kết quả thực nghiệm cho thấy MLP đạt R² là 0.8287 và hoạt động tốt hơn Linear Regression. Tuy nhiên, Random Forest Regression là mô hình có kết quả tốt nhất trong lần so sánh này.
+Project đã thực hiện các nội dung chính của Practice Exercise 4: nạp và tiền xử lý Boston Housing Dataset, xây dựng MLP Regression, huấn luyện bằng Adam với hàm mất mát MSE, theo dõi MSE/MAE, dự đoán trên tập kiểm tra và so sánh với Linear Regression, Decision Tree Regression, Random Forest Regression.
 
-Thông qua bài thực hành, em hiểu rõ hơn về cách ứng dụng mạng nơ-ron nhân tạo vào bài toán hồi quy và biết cách sử dụng các chỉ số đánh giá để lựa chọn mô hình phù hợp.
+Với số liệu hiện có, Random Forest là mô hình tốt nhất trong lần thực nghiệm; MLP là mô hình xếp thứ hai và vượt hai mô hình Linear Regression và Decision Tree theo các chỉ số được báo cáo. Việc tách riêng tập Validation khỏi Test là cải tiến quan trọng để tăng tính khách quan cho đánh giá trong lần thực hiện tiếp theo.
